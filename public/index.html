@@ -17,28 +17,72 @@
   }
 </style>
 
-<video id="morning" src="Morning.mp4" poster="Morning.jpg" muted loop autoplay playsinline disablepictureinpicture></video>
-<video id="breeze" src="Breeze.mp4" poster="Afterlight.jpg" muted loop preload="auto" playsinline disablepictureinpicture hidden></video>
-<video id="film" src="Afterlight.mp4" preload="auto" playsinline disablepictureinpicture hidden></video>
+<video id="morning" src="Morning.web.mp4" poster="Morning.jpg" muted loop autoplay playsinline disablepictureinpicture></video>
+<video id="breeze" src="Breeze.web.mp4" poster="Afterlight.jpg" muted loop preload="none" playsinline disablepictureinpicture hidden></video>
+<video id="film" src="Afterlight.web.mp4" preload="auto" playsinline disablepictureinpicture hidden></video>
 
 <script>
   const morning = document.querySelector('#morning');
   const breeze = document.querySelector('#breeze');
   const film = document.querySelector('#film');
 
-  async function toggle() {
+  let startTimer;
+
+  // 本編の読み込みを優先し、終盤で夜のループを準備する。
+  function prepareNight() {
+    if (!film.duration || film.duration - film.currentTime > 15) return;
+
+    film.removeEventListener('timeupdate', prepareNight);
+    breeze.preload = 'auto';
+  }
+
+  film.addEventListener('timeupdate', prepareNight);
+
+  function cancelStart() {
+    clearTimeout(startTimer);
+    startTimer = undefined;
+    film.removeEventListener('progress', startWhenReady);
+    film.removeEventListener('suspend', play);
+  }
+
+  async function play() {
+    cancelStart();
+
+    try {
+      await film.play();
+      if (!film.hidden) return;
+
+      morning.pause();
+      film.hidden = false;
+      film.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
+    } catch (error) {
+      if (error.name !== 'AbortError') console.error(error);
+    }
+  }
+
+  function startWhenReady() {
+    const ranges = film.buffered;
+
+    if (ranges.length && ranges.start(0) <= .1 && ranges.end(0) >= 4) {
+      play();
+    }
+  }
+
+  function toggle() {
     if (film.ended) return;
+    if (startTimer !== undefined) return cancelStart();
     if (!film.paused) return film.pause();
+    if (!film.hidden || film.networkState !== film.NETWORK_LOADING) return play();
 
-    await film.play();
-    if (!film.hidden) return;
-
-    morning.pause();
-    film.hidden = false;
-    film.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
+    // 朝のループと帯域を分け合う冒頭だけ待つ。先読みを制限するブラウザでも再生できるようにする。
+    startTimer = setTimeout(play, 10000);
+    film.addEventListener('progress', startWhenReady);
+    film.addEventListener('suspend', play);
+    startWhenReady();
   }
 
   function reset() {
+    cancelStart();
     breeze.pause();
     breeze.currentTime = 0;
     breeze.hidden = true;
@@ -62,16 +106,17 @@
       document.documentElement.requestFullscreen({ navigationUI: 'hide' });
     } else if (event.code === 'Space') {
       event.preventDefault();
-      toggle().catch(error => {
-        if (error.name !== 'AbortError') console.error(error);
-      });
+      toggle();
     } else if (event.code === 'KeyR' && film.paused) {
       reset();
     }
   });
 
   document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) film.pause();
+    if (!document.fullscreenElement) {
+      cancelStart();
+      film.pause();
+    }
   });
 </script>
 </html>
