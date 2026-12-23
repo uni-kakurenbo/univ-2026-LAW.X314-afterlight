@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>afterlight</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html { background: black; cursor: none; }
+  body { margin: 0; }
+
+  video {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+</style>
+
+<video id="morning" src="Morning.mp4" poster="Morning.jpg" muted loop autoplay playsinline disablepictureinpicture></video>
+<video id="breeze" src="Breeze.mp4" poster="Afterlight.jpg" muted loop preload="auto" playsinline disablepictureinpicture hidden></video>
+<video id="film" src="Afterlight.mp4" preload="auto" playsinline disablepictureinpicture hidden></video>
+
+<script>
+  const morning = document.querySelector('#morning');
+  const breeze = document.querySelector('#breeze');
+  const film = document.querySelector('#film');
+
+  async function toggle() {
+    if (film.ended) return;
+    if (!film.paused) return film.pause();
+
+    await film.play();
+    if (!film.hidden) return;
+
+    morning.pause();
+    film.hidden = false;
+    film.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: 'ease-in-out' });
+  }
+
+  function reset() {
+    breeze.pause();
+    breeze.currentTime = 0;
+    breeze.hidden = true;
+    film.hidden = true;
+    film.currentTime = 0;
+    morning.hidden = false;
+    morning.play();
+  }
+
+  film.addEventListener('ended', () => {
+    morning.hidden = true;
+    film.hidden = true;
+    breeze.hidden = false;
+    breeze.play();
+  });
+
+  document.addEventListener('keydown', event => {
+    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+
+    if (event.code === 'KeyF' && !document.fullscreenElement) {
+      document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    } else if (event.code === 'Space') {
+      event.preventDefault();
+      toggle().catch(error => {
+        if (error.name !== 'AbortError') console.error(error);
+      });
+    } else if (event.code === 'KeyR' && film.paused) {
+      reset();
+    }
+  });
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) film.pause();
+  });
+</script>
+</html>
