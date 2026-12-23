@@ -1,4 +1,4 @@
-# afterlight / 余光
+# [afterlight / 余光](https://afterlight.trap.show/)
 
 メディア編集デザイニング（LAW.X314）「時間と空間の余白」のための映像作品。59.5秒、1920 × 1080、24 fps。
 
@@ -13,7 +13,7 @@
 
 ## 配信
 
-NeoShowcase の静的サイトとして Dockerfile をビルドし、`/public` を配信します。
+NeoShowcase の Runtime で Dockerfile をビルドし、Caddy がポート 80 で `/public` を配信します。
 本編と朝・夜のループは [v105](https://github.com/uni-kakurenbo/univ-2026-LAW.X314-afterlight/releases/tag/v105) から取得し、ビルド時に SHA-256 を照合します。
 
 ## 素材

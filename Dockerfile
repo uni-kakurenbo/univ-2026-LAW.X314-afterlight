@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM scratch
+FROM caddy:2-alpine
 
 ARG RELEASE=https://github.com/uni-kakurenbo/univ-2026-LAW.X314-afterlight/releases/download/v105
 
@@ -8,3 +8,5 @@ ADD --chmod=644 --checksum=sha256:ca23cf9913d54f2fd6ae4f2e992c5feea33bbe4ef5a52b
 ADD --chmod=644 --checksum=sha256:cc61291efd5e76f988e22772dc25651865b9f125e8f599173f94fd100be1d2cb ${RELEASE}/Breeze.mp4 /public/Breeze.mp4
 
 COPY public/ /public/
+
+CMD ["caddy", "file-server", "--root", "/public", "--listen", ":80"]
